@@ -17,7 +17,6 @@
     <div id="badges"></div>
 
     <header id="edit-top" hidden>
-      <p id="hint" class="note"></p>
       <button id="share" class="primary">보내기</button>
     </header>
 
@@ -30,7 +29,10 @@
       </div>
       <textarea id="message" rows="2" placeholder="이 소품에 담을 메시지"></textarea>
       <div class="row">
-        <label class="turn">방향 <input id="rotation" type="range" min="0" max="359" step="1" /></label>
+        <div class="sliders">
+          <label>크기 <input id="size" type="range" step="5" /></label>
+          <label>방향 <input id="rotation" type="range" min="0" max="359" step="1" /></label>
+        </div>
         <button type="submit" class="primary">완료</button>
       </div>
     </form>
@@ -40,14 +42,19 @@
       <button type="button" id="letter-close" class="quiet">닫기</button>
     </article>
 
-    <!-- 편집 창이나 편지가 열리면 CSS로 가리므로 #editor, #letter 뒤에 둔다. -->
-    <div id="guide" hidden>
-      <svg viewBox="0 0 120 64" width="120" height="64" aria-hidden="true">
+    <div id="guide" role="status">
+      <svg data-for="look" viewBox="0 0 120 64" width="120" height="64" aria-hidden="true">
         <path d="M38 14C20 17 8 23 8 31c0 11 23 20 52 20s52-9 52-20c0-8-12-14-30-17" />
         <path d="M30 8l9 6-7 8M90 8l-9 6 7 8" />
         <text x="60" y="37">360°</text>
       </svg>
-      <p>화면을 끌어 방을 둘러보세요</p>
+      <svg data-for="pick" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
+        <path d="M24 8v30M12 27l12 12 12-12" />
+      </svg>
+      <svg data-for="move" viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">
+        <path d="M28 6v44M6 28h44M21 12l7-7 7 7M21 44l7 7 7-7M12 21l-7 7 7 7M44 21l7 7-7 7" />
+      </svg>
+      <p id="guide-text"></p>
     </div>
 
     <footer id="view-bottom" hidden>

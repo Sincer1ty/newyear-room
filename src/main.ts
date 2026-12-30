@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { PROP_LABEL } from './props';
 import { Room } from './room';
-import { decodeCard, emptyCard, encodeCard, MAX_ITEMS, MAX_MESSAGE, MAX_NAME, PROP_TYPES, type Card, type Item } from './state';
+import { decodeCard, emptyCard, encodeCard, MAX_ITEMS, MAX_MESSAGE, MAX_NAME, MAX_SIZE, MIN_SIZE, PROP_TYPES, type Card, type Item } from './state';
 
 const DRAFT_KEY = 'newyear-room-draft';
 
@@ -19,13 +19,31 @@ let current: Item | null = null;
 const badges = new Map<Item, HTMLButtonElement>();
 const unread = new Set<Item>();
 let view: Room;
+
+// 화면 가운데 안내. 앞 단계를 직접 해 보면 다음 단계로 넘어간다.
+const GUIDE = {
+  look: '화면을 끌어 방을 둘러보세요',
+  pick: '아래에서 소품을 골라 놓아 보세요',
+  move: '소품을 끌어 옮기고, 눌러서 꾸며 보세요',
+};
+type GuideStep = keyof typeof GUIDE;
+let guideStep: GuideStep | null = null;
+let guideTimer = 0;
 let looked = 0;
+const guided = new Set<GuideStep>();
 
 try {
   const room = new Room($<HTMLCanvasElement>('view'), {
-    onTap: (item) => (received ? openLetter(item) : openEditor(item)),
+    onTap: (item) => {
+      if (item) guided.add('move');
+      if (received) openLetter(item);
+      else openEditor(item);
+    },
     onMoved: saveDraft,
-    onLook: finishGuide,
+    onLook: (angle) => {
+      looked += angle;
+      updateGuide();
+    },
     onFrame: () => placeBadges(),
   });
   start(room);
@@ -82,7 +100,7 @@ async function loadPanorama() {
 
 function startEditor() {
   view.editable = true;
-  $('edit-top').hidden = $('tray').hidden = $('guide').hidden = false;
+  $('edit-top').hidden = $('tray').hidden = false;
 
   for (const type of PROP_TYPES) {
     const button = document.createElement('button');
@@ -91,7 +109,7 @@ function startEditor() {
     image.alt = '';
     button.append(image, PROP_LABEL[type]);
     button.addEventListener('click', () => {
-      const item: Item = { type, ...view.spawnPoint(), rot: 0, message: '' };
+      const item: Item = { type, ...view.spawnPoint(), rot: 0, size: 100, message: '' };
       card.items.push(item);
       view.add(item);
       openEditor(item);
@@ -109,6 +127,15 @@ function startEditor() {
   $('rotation').addEventListener('input', (e) => {
     if (!current) return;
     current.rot = Number((e.target as HTMLInputElement).value);
+    view.sync(current);
+    saveDraft();
+  });
+  const size = $<HTMLInputElement>('size');
+  size.min = String(MIN_SIZE);
+  size.max = String(MAX_SIZE);
+  size.addEventListener('input', () => {
+    if (!current) return;
+    current.size = Number(size.value);
     view.sync(current);
     saveDraft();
   });
@@ -133,21 +160,21 @@ function openEditor(item: Item | null) {
   view.select(item);
   $('editor').hidden = !item;
   $('tray').hidden = !!item;
+  updateGuide();
   if (!item) return;
   $('editor-name').textContent = PROP_LABEL[item.type];
   $<HTMLTextAreaElement>('message').value = item.message;
   $<HTMLInputElement>('rotation').value = String(item.rot);
+  $<HTMLInputElement>('size').value = String(item.size);
   view.keepAbove(item, innerHeight - $('editor').getBoundingClientRect().top);
 }
 
 function changed() {
   const count = card.items.length;
   const full = count >= MAX_ITEMS;
-  $('hint').textContent = !count
-    ? '아래에서 소품을 골라 방에 놓아 보세요.'
-    : full
-      ? `소품은 ${MAX_ITEMS}개까지 놓을 수 있어요.`
-      : '소품을 끌어 옮기고, 눌러서 메시지를 적으세요.';
+  if (full) toast(`소품은 ${MAX_ITEMS}개까지 놓을 수 있어요.`);
+  if (count) guided.delete('pick'); // 다 치우면 고르는 방법을 다시 알려 준다.
+  updateGuide();
   $<HTMLButtonElement>('share').disabled = !count;
   $('share').hidden = !count;
   for (const b of $('tray').querySelectorAll('button')) b.disabled = full;
@@ -220,7 +247,7 @@ function startViewer() {
   $('intro-title').textContent = card.to ? `${card.to}에게\n새해 방이 도착했어요` : '새해 방이 도착했어요';
   $('intro-from').textContent = card.from ? `${card.from} 보냄` : '';
   $('intro-from').hidden = !card.from;
-  $('intro').addEventListener('close', () => ($('guide').hidden = false));
+  $('intro').addEventListener('close', updateGuide);
   $<HTMLDialogElement>('intro').showModal();
 
   for (const item of card.items) {
@@ -246,6 +273,7 @@ function openLetter(item: Item | null) {
   const badge = item && badges.get(item);
   current = badge ? item : null;
   $('letter').hidden = !badge;
+  updateGuide();
   if (!item || !badge) return;
   $('letter-text').textContent = item.message;
   badge.classList.add('read');
@@ -268,10 +296,35 @@ function placeBadges() {
 
 /* ---------- 공통 ---------- */
 
-/** 둘러보는 방법을 알 만큼(약 15도) 직접 돌려 보면 안내를 치운다. */
-function finishGuide(angle: number) {
-  looked += angle;
-  if (looked > 0.26) $('guide').classList.add('done');
+function nextGuide(): GuideStep | null {
+  // 편집 창, 편지, 첫 화면이 열려 있으면 가리지 않는다.
+  if (current || $<HTMLDialogElement>('intro').open) return null;
+  if (looked < 0.26) return 'look'; // 약 15도
+  if (received) return null;
+  const step = card.items.length ? 'move' : 'pick';
+  return guided.has(step) ? null : step;
+}
+
+function updateGuide() {
+  const step = nextGuide();
+  if (step === guideStep) return;
+  guideStep = step;
+  clearTimeout(guideTimer);
+  const guide = $('guide');
+  guide.classList.toggle('on', !!step);
+  if (!step) return;
+  guide.dataset.step = step;
+  $('guide-text').textContent = GUIDE[step];
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    guide.animate([{ opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1 }], { duration: 300, easing: 'ease-out' });
+  }
+  // 둘러보기 다음 안내는 방을 계속 가리지 않게 잠시 뒤 치운다.
+  if (step !== 'look') {
+    guideTimer = window.setTimeout(() => {
+      guided.add(step);
+      updateGuide();
+    }, 6000);
+  }
 }
 
 function toast(message: string, stay = false) {

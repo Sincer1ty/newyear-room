@@ -8,13 +8,18 @@ describe('카드 링크', () => {
     to: '지우',
     from: '하늘',
     items: [
-      { type: 'cake', x: 2.13, z: -0.4, rot: 90, message: '새해 복 많이 받아 🎂\n"올해도" 잘 부탁해' },
-      { type: 'gift', x: -1.5, z: 1.25, rot: 0, message: '' },
+      { type: 'cake', x: 2.13, z: -0.4, rot: 90, size: 150, message: '새해 복 많이 받아 🎂\n"올해도" 잘 부탁해' },
+      { type: 'gift', x: -1.5, z: 1.25, rot: 0, size: 100, message: '' },
     ],
   };
 
   it('한글, 이모지, 줄바꿈을 그대로 복원한다', () => {
     expect(decodeCard(encodeCard(card))).toEqual(card);
+  });
+
+  it('크기가 없는 링크는 원래 크기로 열고, 범위를 벗어난 크기는 제한한다', () => {
+    const items = decodeCard(raw([1, '', '', [[0, 200, 0, 0, ''], [0, 200, 0, 0, '', 9999], [0, 200, 0, 0, '', -5], [0, 200, 0, 0, '', 'x']]]))!.items;
+    expect(items.map((i) => i.size)).toEqual([100, 150, 50, 100]);
   });
 
   it('URL에 안전한 문자만 쓴다', () => {

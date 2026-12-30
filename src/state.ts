@@ -7,6 +7,9 @@ export type PropType = (typeof PROP_TYPES)[number];
 export const MAX_ITEMS = 8;
 export const MAX_MESSAGE = 80;
 export const MAX_NAME = 12;
+/** 소품 크기(%) */
+export const MIN_SIZE = 50;
+export const MAX_SIZE = 150;
 
 export interface Item {
   type: PropType;
@@ -15,6 +18,8 @@ export interface Item {
   z: number;
   /** 회전(도, 0~359) */
   rot: number;
+  /** 크기(%, MIN_SIZE~MAX_SIZE) */
+  size: number;
   message: string;
 }
 
@@ -31,6 +36,10 @@ const text = (value: unknown, max: number) =>
 
 const wrapDegrees = (deg: number) => ((Math.round(deg) % 360) + 360) % 360;
 
+// 크기를 넣기 전에 만든 링크와 초안에는 값이 없으므로 원래 크기로 본다.
+const toSize = (value: unknown) =>
+  Number.isFinite(value) ? Math.min(MAX_SIZE, Math.max(MIN_SIZE, Math.round(value as number))) : 100;
+
 export function encodeCard(card: Card): string {
   const compact = [
     1, // 형식 버전
@@ -43,6 +52,7 @@ export function encodeCard(card: Card): string {
       Math.round(i.z * 100),
       wrapDegrees(i.rot),
       i.message,
+      toSize(i.size),
     ]),
   ];
   const bytes = new TextEncoder().encode(JSON.stringify(compact));
@@ -70,6 +80,7 @@ export function decodeCard(encoded: string): Card | null {
         z: raw[2] / 100,
         rot: wrapDegrees(raw[3]),
         message: text(raw[4], MAX_MESSAGE),
+        size: toSize(raw[5]),
       });
     }
     return { to: text(data[1], MAX_NAME), from: text(data[2], MAX_NAME), items };

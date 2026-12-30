@@ -134,14 +134,18 @@ export class Room {
     this.invalidateShadow();
   }
 
-  /** item의 위치와 회전을 화면에 반영한다. */
+  /** item의 위치, 회전, 크기를 화면에 반영한다. */
   sync(item: Item) {
     const p = this.placed.find((q) => q.item === item);
     if (!p) return;
     p.root.position.set(item.x, -CAMERA_HEIGHT, item.z);
     // rot 0이면 앞면(+z)이 카메라를 향한다.
     p.root.rotation.y = Math.atan2(-item.x, -item.z) + THREE.MathUtils.degToRad(item.rot);
-    if (item === this.selected) this.ring.position.set(item.x, -CAMERA_HEIGHT + 0.006, item.z);
+    p.root.scale.setScalar(item.size / 100);
+    if (item === this.selected) {
+      this.ring.position.set(item.x, -CAMERA_HEIGHT + 0.006, item.z);
+      this.ring.scale.setScalar(p.root.userData.radius * 1.35 * p.root.scale.x);
+    }
     this.invalidateShadow();
   }
 
@@ -149,10 +153,7 @@ export class Room {
     this.selected = item;
     const p = this.placed.find((q) => q.item === item);
     this.ring.visible = !!p;
-    if (p) {
-      this.ring.scale.setScalar(p.root.userData.radius * 1.35);
-      this.sync(p.item);
-    }
+    if (p) this.sync(p.item);
     this.requestRender();
   }
 
@@ -174,7 +175,10 @@ export class Room {
     const yaw = Math.atan2(item.z, item.x);
     // 가까운 쪽으로 돌도록 각도 차이를 -π~π로 맞춘다.
     const delta = THREE.MathUtils.euclideanModulo(yaw - this.yaw + Math.PI, Math.PI * 2) - Math.PI;
-    const target = { yaw: this.yaw + delta, pitch: -Math.atan2(CAMERA_HEIGHT - 0.5, Math.hypot(item.x, item.z)) };
+    // 키 큰 소품은 가운데를 바라봐야 위쪽 표식이 화면 밖으로 나가지 않는다.
+    const height = this.placed.find((p) => p.item === item)?.root.userData.height ?? 0;
+    const aim = Math.max(0.5, (height * item.size) / 200);
+    const target = { yaw: this.yaw + delta, pitch: -Math.atan2(CAMERA_HEIGHT - aim, Math.hypot(item.x, item.z)) };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       this.yaw = target.yaw;
       this.pitch = target.pitch;
@@ -200,7 +204,7 @@ export class Room {
     const p = this.placed.find((q) => q.item === item);
     if (!p) return null;
     const v = p.root.position.clone();
-    v.y += p.root.userData.height + 0.06;
+    v.y += p.root.userData.height * p.root.scale.y + 0.06;
     v.project(this.camera);
     if (v.z > 1) return null;
     return { x: ((v.x + 1) / 2) * this.canvas.clientWidth, y: ((1 - v.y) / 2) * this.canvas.clientHeight };
