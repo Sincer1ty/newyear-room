@@ -14,6 +14,8 @@ interface Placed {
 export interface RoomEvents {
   onTap(item: Item | null): void;
   onMoved(): void;
+  /** 사용자가 직접 시점을 돌릴 때 호출된다. angle은 돌린 각도(라디안). */
+  onLook(angle: number): void;
   /** 프레임을 그릴 때마다 호출된다. 화면 위 HTML 표식의 위치를 맞추는 데 쓴다. */
   onFrame(): void;
 }
@@ -286,6 +288,7 @@ export class Room {
     this.turn = null;
     this.yaw += dx;
     this.pitch = THREE.MathUtils.clamp(this.pitch + dy, -PITCH_LIMIT, PITCH_LIMIT);
+    this.events.onLook(Math.hypot(dx, dy));
     this.requestRender();
   }
 

@@ -19,11 +19,13 @@ let current: Item | null = null;
 const badges = new Map<Item, HTMLButtonElement>();
 const unread = new Set<Item>();
 let view: Room;
+let looked = 0;
 
 try {
   const room = new Room($<HTMLCanvasElement>('view'), {
     onTap: (item) => (received ? openLetter(item) : openEditor(item)),
     onMoved: saveDraft,
+    onLook: finishGuide,
     onFrame: () => placeBadges(),
   });
   start(room);
@@ -80,7 +82,7 @@ async function loadPanorama() {
 
 function startEditor() {
   view.editable = true;
-  $('edit-top').hidden = $('tray').hidden = false;
+  $('edit-top').hidden = $('tray').hidden = $('guide').hidden = false;
 
   for (const type of PROP_TYPES) {
     const button = document.createElement('button');
@@ -218,6 +220,7 @@ function startViewer() {
   $('intro-title').textContent = card.to ? `${card.to}에게\n새해 방이 도착했어요` : '새해 방이 도착했어요';
   $('intro-from').textContent = card.from ? `${card.from} 보냄` : '';
   $('intro-from').hidden = !card.from;
+  $('intro').addEventListener('close', () => ($('guide').hidden = false));
   $<HTMLDialogElement>('intro').showModal();
 
   for (const item of card.items) {
@@ -264,6 +267,12 @@ function placeBadges() {
 }
 
 /* ---------- 공통 ---------- */
+
+/** 둘러보는 방법을 알 만큼(약 15도) 직접 돌려 보면 안내를 치운다. */
+function finishGuide(angle: number) {
+  looked += angle;
+  if (looked > 0.26) $('guide').classList.add('done');
+}
 
 function toast(message: string, stay = false) {
   $('toast').textContent = message;

@@ -40,6 +40,16 @@
       <button type="button" id="letter-close" class="quiet">닫기</button>
     </article>
 
+    <!-- 편집 창이나 편지가 열리면 CSS로 가리므로 #editor, #letter 뒤에 둔다. -->
+    <div id="guide" hidden>
+      <svg viewBox="0 0 120 64" width="120" height="64" aria-hidden="true">
+        <path d="M38 14C20 17 8 23 8 31c0 11 23 20 52 20s52-9 52-20c0-8-12-14-30-17" />
+        <path d="M30 8l9 6-7 8M90 8l-9 6 7 8" />
+        <text x="60" y="37">360°</text>
+      </svg>
+      <p>화면을 끌어 방을 둘러보세요</p>
+    </div>
+
     <footer id="view-bottom" hidden>
       <button id="next" class="primary"></button>
       <a id="make-own" class="note" href="./">나도 만들기</a>

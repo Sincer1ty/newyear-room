@@ -75,6 +75,19 @@ textarea, input:not([type='range']) {
 }
 #view-bottom a { text-decoration: none; }
 
+#guide {
+  position: fixed; top: 42%; left: 50%; translate: -50% -50%;
+  display: grid; justify-items: center; gap: 8px; padding: 18px 24px 16px; width: max-content;
+  border-radius: 10px; background: rgb(29 58 49 / 0.86); color: var(--paper); font-weight: 600;
+  pointer-events: none; transition: opacity 0.4s, visibility 0.4s;
+}
+#guide svg { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; animation: sway 2.4s ease-in-out infinite; }
+#guide text { fill: currentColor; stroke: none; font-size: 21px; font-weight: 700; text-anchor: middle; }
+#guide.done { opacity: 0; visibility: hidden; }
+#editor:not([hidden]) ~ #guide, #letter:not([hidden]) ~ #guide { display: none; }
+@keyframes sway { 0%, 100% { transform: translateX(-8px); } 50% { transform: translateX(8px); } }
+@media (prefers-reduced-motion: reduce) { #guide svg { animation: none; } }
+
 #badges { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 #badges button {
   position: absolute; left: 0; top: 0; width: 44px; height: 44px; min-height: 0; padding: 0;

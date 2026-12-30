@@ -1,7 +1,7 @@
 /** 카드 한 장의 상태와 URL 해시 변환. 서버가 없으므로 링크가 곧 저장소다. */
 
 // 링크에는 배열의 순서(index)가 저장된다. 순서를 바꾸면 이미 보낸 링크가 깨지므로 뒤에만 추가한다.
-export const PROP_TYPES = ['cake', 'lamp', 'plant', 'gift', 'pouch'] as const;
+export const PROP_TYPES = ['cake', 'lamp', 'plant', 'gift'] as const;
 export type PropType = (typeof PROP_TYPES)[number];
 
 export const MAX_ITEMS = 8;

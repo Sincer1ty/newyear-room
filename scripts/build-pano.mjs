@@ -1,6 +1,6 @@
 // 원본 파노라마(8192x4096 JPG)를 웹용 두 장으로 줄인다. 원본이 없으면 Poly Haven에서 받는다.
 import { existsSync } from 'node:fs';
-import { stat, writeFile } from 'node:fs/promises';
+import { mkdir, stat, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 
 const SOURCE = 'assets-src/room.jpg';
@@ -9,6 +9,7 @@ const URL_ = 'https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20J
 if (!existsSync(SOURCE)) {
   const res = await fetch(URL_);
   if (!res.ok) throw new Error(`원본 다운로드 실패: ${res.status}`);
+  await mkdir('assets-src', { recursive: true });
   await writeFile(SOURCE, Buffer.from(await res.arrayBuffer()));
 }
 

@@ -12,7 +12,6 @@ export const PROP_LABEL: Record<PropType, string> = {
   lamp: '램프',
   plant: '화분',
   gift: '선물 상자',
-  pouch: '복주머니',
 };
 
 interface PropShape {
@@ -126,38 +125,7 @@ function gift(): PropShape {
   return { solid: merge(parts), height: 0.45, radius: 0.28 };
 }
 
-function pouch(): PropShape {
-  const gold = '#e3b64f';
-  const body = lathe([[0, 0], [0.13, 0.005], [0.21, 0.07], [0.225, 0.15], [0.18, 0.25], [0.085, 0.32], [0.075, 0.34], [0.12, 0.4], [0.16, 0.44], [0.14, 0.43], [0.06, 0.35], [0, 0.34]], 64);
-  // 입구로 갈수록 깊어지는 주름
-  const pos = body.attributes.position;
-  for (let v = 0; v < pos.count; v++) {
-    const x = pos.getX(v), z = pos.getZ(v);
-    const pleat = 1 + 0.09 * Math.cos(Math.atan2(z, x) * 12) * THREE.MathUtils.smoothstep(pos.getY(v), 0.12, 0.34);
-    pos.setX(v, x * pleat);
-    pos.setZ(v, z * pleat * 0.8);
-  }
-  body.computeVertexNormals();
-  const parts = [
-    part(body, '#b3273a'),
-    part(new THREE.TorusGeometry(0.083, 0.012, 8, 32).scale(1, 0.85, 1), gold, [0, 0.335, 0], [Math.PI / 2, 0, 0]),
-    // 앞면의 둥근 금장
-    part(cylinder(0.062, 0.062, 0.012, 32), gold, [0, 0.16, 0.181], [Math.PI / 2, 0, 0]),
-    part(new THREE.TorusGeometry(0.036, 0.006, 8, 24), '#b3273a', [0, 0.16, 0.188]),
-  ];
-  for (const side of [-1, 1]) {
-    const cord = new THREE.QuadraticBezierCurve3(
-      new THREE.Vector3(side * 0.03, 0.335, 0.075),
-      new THREE.Vector3(side * 0.09, 0.31, 0.16),
-      new THREE.Vector3(side * 0.11, 0.2, 0.185),
-    );
-    parts.push(part(new THREE.TubeGeometry(cord, 12, 0.007, 6), gold));
-    parts.push(part(new THREE.ConeGeometry(0.02, 0.07, 10), gold, [side * 0.11, 0.175, 0.187]));
-  }
-  return { solid: merge(parts), height: 0.45, radius: 0.23 };
-}
-
-const BUILDERS: Record<PropType, () => PropShape> = { cake, lamp, plant, gift, pouch };
+const BUILDERS: Record<PropType, () => PropShape> = { cake, lamp, plant, gift };
 const cache = new Map<PropType, PropShape>();
 
 export function propShape(type: PropType): PropShape {

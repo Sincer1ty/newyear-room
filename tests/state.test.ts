@@ -9,7 +9,7 @@ describe('카드 링크', () => {
     from: '하늘',
     items: [
       { type: 'cake', x: 2.13, z: -0.4, rot: 90, message: '새해 복 많이 받아 🎂\n"올해도" 잘 부탁해' },
-      { type: 'pouch', x: -1.5, z: 1.25, rot: 0, message: '' },
+      { type: 'gift', x: -1.5, z: 1.25, rot: 0, message: '' },
     ],
   };
 

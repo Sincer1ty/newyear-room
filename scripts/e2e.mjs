@@ -30,9 +30,11 @@ const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isM
 try {
   const desk = await open(url, { viewport: { width: 1280, height: 800 } });
   await shot(desk, '1-empty');
+  assert.equal(await desk.locator('#tray button').count(), 4);
+  assert.ok(await desk.locator('#guide').isVisible(), '둘러보기 안내가 보여야 한다');
   assert.equal(await desk.locator('#share').isVisible(), false, '빈 방에는 보내기 버튼이 없어야 한다');
 
-  const messages = { 케이크: '새해 복 많이 받아!\n올해도 맛있는 거 많이 먹자', 램프: '', 화분: '무럭무럭 자라는 한 해', '선물 상자': '<b>열어 봐</b>', 복주머니: '복 가득 🎁' };
+  const messages = { 케이크: '새해 복 많이 받아!\n올해도 맛있는 거 많이 먹자', 램프: '', 화분: '무럭무럭 자라는 한 해', '선물 상자': '<b>열어 봐</b>' };
   for (const [name, message] of Object.entries(messages)) {
     await desk.getByRole('button', { name }).click();
     await desk.fill('#message', message);
@@ -42,7 +44,7 @@ try {
 
   // 첫 소품(케이크)을 끌면 위치가 바뀌고 시점은 그대로여야 한다.
   const before = await items(desk);
-  assert.equal(before.length, 5);
+  assert.equal(before.length, 4);
   const center = { x: 640, y: 560 };
   let grabbed = null;
   for (let y = 420; y < 740 && !grabbed; y += 20) {
@@ -68,7 +70,7 @@ try {
 
   // 새로고침해도 만들던 방이 남아 있어야 한다.
   await desk.reload();
-  assert.equal((await items(desk)).length, 5);
+  assert.equal((await items(desk)).length, 4);
 
   await desk.click('#share');
   await desk.fill('#to', '지우');
@@ -79,22 +81,34 @@ try {
   const friend = await open(link, phone);
   await shot(friend, '5-intro');
   assert.match(await friend.textContent('#intro-title'), /지우에게/);
+  assert.equal(await friend.locator('#guide').isVisible(), false, '첫 화면이 닫히기 전에는 안내가 없어야 한다');
   await friend.click('#intro .primary');
-  assert.equal(await friend.locator('#badges button').count(), 4, '메시지가 있는 소품에만 표식이 있어야 한다');
+  assert.ok(await friend.locator('#guide').isVisible(), '받은 사람에게도 안내가 보여야 한다');
+  await shot(friend, '5-guide');
+  assert.equal(await friend.locator('#badges button').count(), 3, '메시지가 있는 소품에만 표식이 있어야 한다');
   const seen = [];
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 3; i++) {
     await friend.click('#next');
     await friend.waitForTimeout(900);
     seen.push(await friend.textContent('#letter-text'));
+    assert.equal(await friend.locator('#guide').isVisible(), false, '안내가 편지를 가리면 안 된다');
     if (i === 0) await shot(friend, '6-letter');
   }
   assert.deepEqual([...seen].sort(), Object.values(messages).filter(Boolean).sort(), '메시지가 글자 그대로 보여야 한다');
   await friend.click('#letter-close');
+  // 버튼으로 시점이 돌아간 것은 직접 둘러본 것이 아니므로 안내가 남아 있다가, 끌면 사라진다.
+  assert.ok(await friend.locator('#guide').isVisible());
+  await friend.mouse.move(300, 200);
+  await friend.mouse.down();
+  await friend.mouse.move(80, 200, { steps: 8 });
+  await friend.mouse.up();
+  await friend.waitForTimeout(600);
+  assert.equal(await friend.locator('#guide').isVisible(), false, '둘러보면 안내가 사라져야 한다');
   await shot(friend, '7-room');
   assert.equal(await friend.evaluate(() => localStorage.length), 0, '받은 카드가 내 초안을 덮어쓰면 안 된다');
 
   const maker = await open(url, phone);
-  await maker.getByRole('button', { name: '복주머니' }).tap();
+  await maker.getByRole('button', { name: '선물 상자' }).tap();
   await maker.waitForTimeout(900);
   await shot(maker, '8-phone-edit');
   await maker.click('#remove');
