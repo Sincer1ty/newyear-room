@@ -16,6 +16,7 @@ const MARGIN = 0.25;
 /**
  * [가로 위치(0~1), 바닥이 끝나는 지점을 내려다보는 각도(°)]
  * 2000x1000으로 줄인 사진에서 벽, 탁자, 소파가 바닥에 닿는 선을 읽었다. (각도 = (y - 500) * 0.18)
+ * 지금 배경(room-lowpoly)은 처음 쓰던 사진과 구도가 같아 같은 값을 쓴다.
  */
 const FLOOR_EDGE: ReadonlyArray<readonly [number, number]> = [
   [0.0, 25.2],

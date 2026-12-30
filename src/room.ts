@@ -50,7 +50,7 @@ export class Room {
     // 안쪽에서 바라보는 구. x축을 뒤집어 사진의 좌우를 맞추고, 반 바퀴 돌려 사진 가운데를 +x로 둔다.
     this.sphere = new THREE.Mesh(
       new THREE.SphereGeometry(20, 64, 32).scale(-1, 1, 1).rotateY(Math.PI),
-      new THREE.MeshBasicMaterial({ color: '#b9b2ab', depthWrite: false }),
+      new THREE.MeshBasicMaterial({ color: '#d3a57c', depthWrite: false }),
     );
     this.sphere.renderOrder = -1;
     this.scene.add(this.sphere);

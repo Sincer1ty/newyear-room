@@ -7,6 +7,8 @@ const DRAFT_KEY = 'newyear-room-draft';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const params = new URLSearchParams(location.search);
+/** 배경 이미지 이름. 바꿀 때는 index.html의 preload와 src/floor.ts의 바닥 경계도 맞춘다. */
+const ROOM = 'room-lowpoly';
 
 // 해시(#) 뒤는 서버로 전송되지 않는다. 메시지가 접속 기록에 남지 않게 하려고 쿼리 대신 쓴다.
 const encoded = location.hash.slice(1);
@@ -78,7 +80,7 @@ async function loadPanorama() {
   };
 
   try {
-    const preview = await load('room-preview.webp');
+    const preview = await load(`${ROOM}-preview.webp`);
     view.setEnvironment(preview);
     view.setPanorama(preview);
     performance.mark('room-visible');
@@ -86,7 +88,7 @@ async function loadPanorama() {
     console.warn('미리보기 사진을 건너뜁니다.', error);
   }
   try {
-    const full = await load('room-4k.webp');
+    const full = await load(`${ROOM}-4k.webp`);
     view.renderer.initTexture(full);
     view.setPanorama(full);
     performance.mark('room-sharp');

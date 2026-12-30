@@ -1,9 +1,20 @@
 // 파노라마 최적화 전후의 첫 방문 로딩을 비교한다. (npm run build 후 실행)
-// 전: 원본 JPG 한 장 / 후: 13KB 미리보기 + 4096px WebP. 나머지 코드는 같다.
-import { readFile } from 'node:fs/promises';
+// 전: 8K 사진 JPG 한 장 / 후: 지금 배경의 미리보기 + 4096px WebP. 나머지 코드는 같다. (전후의 그림은 서로 다르다)
+import { existsSync } from 'node:fs';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { chromium } from 'playwright-core';
+
+// 비교용 8K 사진. git에 올리지 않으므로 없으면 Poly Haven에서 받는다.
+const PHOTO = 'assets-src/room.jpg';
+const PHOTO_URL = 'https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/christmas_photo_studio_05.jpg';
+if (!existsSync(PHOTO)) {
+  const res = await fetch(PHOTO_URL);
+  if (!res.ok) throw new Error(`비교용 사진 다운로드 실패: ${res.status}`);
+  await mkdir('assets-src', { recursive: true });
+  await writeFile(PHOTO, Buffer.from(await res.arrayBuffer()));
+}
 
 const RUNS = 3;
 const NETWORK = { offline: false, latency: 60, downloadThroughput: (9e6 / 8), uploadThroughput: (3e6 / 8) };
@@ -14,8 +25,8 @@ const server = createServer(async (req, res) => {
   const path = normalize(new URL(req.url, 'http://x').pathname);
   let file = join('dist', path.endsWith('/') || path.endsWith('\\') ? 'index.html' : path);
   if (mode === 'before') {
-    if (file.endsWith('room-preview.webp')) return res.writeHead(404).end();
-    if (file.endsWith('room-4k.webp')) file = 'assets-src/room.jpg';
+    if (file.endsWith('room-lowpoly-preview.webp')) return res.writeHead(404).end();
+    if (file.endsWith('room-lowpoly-4k.webp')) file = PHOTO;
   }
   try {
     const body = await readFile(file);

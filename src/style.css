@@ -13,7 +13,7 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #b9b2ab; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #d3a57c; }
 h1, h2, p { margin: 0; text-wrap: balance; word-break: keep-all; }
 
 #view {
